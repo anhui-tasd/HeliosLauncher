@@ -1,76 +1,174 @@
 package com.tasd.launcher;
 
+import android.app.role.RoleManager;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.icu.util.Calendar;
+import android.icu.util.ChineseCalendar;
+import android.media.AudioManager;
+import android.media.MediaMetadata;
+import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
+import android.media.session.PlaybackState;
 import android.os.Bundle;
-
-import com.google.android.material.snackbar.Snackbar;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.view.View;
-
-import androidx.navigation.NavController;
-import androidx.navigation.Navigation;
-import androidx.navigation.ui.AppBarConfiguration;
-import androidx.navigation.ui.NavigationUI;
-
-import com.tasd.launcher.databinding.ActivityMainBinding;
-
-import android.view.Menu;
-import android.view.MenuItem;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
-
-    private AppBarConfiguration appBarConfiguration;
-    private ActivityMainBinding binding;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private AppDock dock;
+    private MediaController media;
+    private final Runnable update = new Runnable() {
+        @Override
+        public void run() {
+            updateClock();
+            updateMedia();
+            handler.postDelayed(this, 1000);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        binding = ActivityMainBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
-
-        setSupportActionBar(binding.toolbar);
-
-        NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_content_main);
-        appBarConfiguration = new AppBarConfiguration.Builder(navController.getGraph()).build();
-        NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
-
-        binding.fab.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                Snackbar.make(view, "Replace with your own action", Snackbar.LENGTH_LONG)
-                        .setAction("Action", null).show();
-            }
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        setContentView(R.layout.activity_launcher);
+        dock = new AppDock(this, findViewById(R.id.dock));
+        findViewById(R.id.album_cover).setOnClickListener(v -> {
+            if (media == null || !dock.openPackage(media.getPackageName()))
+                dock.openBoundApp("media_app", "选择音视频 App");
         });
+        findViewById(R.id.previous).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+        findViewById(R.id.toggle_play).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+        findViewById(R.id.next).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT));
+        findViewById(R.id.weather_card).setOnClickListener(v -> showWeather(true));
+        findViewById(R.id.close_weather).setOnClickListener(v -> showWeather(false));
+        findViewById(R.id.car_card).setOnClickListener(v -> dock.openBoundApp("car_app", "选择车辆信息 App"));
+        findViewById(R.id.media_access).setOnClickListener(v ->
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+        findViewById(R.id.set_home).setOnClickListener(v -> requestHomeRole());
+        showData();
     }
 
     @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        // Inflate the menu; this adds items to the action bar if it is present.
-        getMenuInflater().inflate(R.menu.menu_main, menu);
-        return true;
+    protected void onResume() {
+        super.onResume();
+        dock.render();
+        handler.removeCallbacks(update);
+        handler.post(update);
     }
 
     @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        // Handle action bar item clicks here. The action bar will
-        // automatically handle clicks on the Home/Up button, so long
-        // as you specify a parent activity in AndroidManifest.xml.
-        int id = item.getItemId();
+    protected void onPause() {
+        handler.removeCallbacks(update);
+        super.onPause();
+    }
 
-        //noinspection SimplifiableIfStatement
-        if (id == R.id.action_settings) {
-            return true;
+    private void requestHomeRole() {
+        RoleManager manager = getSystemService(RoleManager.class);
+        if (manager.isRoleAvailable(RoleManager.ROLE_HOME) && !manager.isRoleHeld(RoleManager.ROLE_HOME))
+            startActivityForResult(manager.createRequestRoleIntent(RoleManager.ROLE_HOME), 1);
+    }
+
+    private void showWeather(boolean visible) {
+        findViewById(R.id.weather_panel).setVisibility(visible ? View.VISIBLE : View.GONE);
+        findViewById(R.id.welcome_panel).setVisibility(visible ? View.GONE : View.VISIBLE);
+    }
+
+    private void showData() {
+        text(R.id.weather_summary, LauncherData.TEMPERATURE + "℃  " + LauncherData.WEATHER);
+        text(R.id.weather_city, LauncherData.CITY);
+        text(R.id.weather_detail, LauncherData.TEMPERATURE + "℃  " + LauncherData.WEATHER);
+        text(R.id.weather_detail_info, LauncherData.CITY + "\n最高 " + LauncherData.HIGH + "℃ · 最低 "
+                + LauncherData.LOW + "℃\n湿度 " + LauncherData.HUMIDITY + "%");
+        text(R.id.car_mileage, "行驶 " + LauncherData.MILEAGE + " km · 出行 " + LauncherData.TRIPS + " 次");
+        text(R.id.car_temperature, "车内 " + LauncherData.INSIDE + "℃ · 车外 " + LauncherData.OUTSIDE + "℃");
+    }
+
+    private void updateClock() {
+        Date now = new Date();
+        text(R.id.clock, new SimpleDateFormat("HH:mm", Locale.CHINA).format(now));
+        text(R.id.date, new SimpleDateFormat("yyyy年MM月dd日 EEEE", Locale.CHINA).format(now));
+        ChineseCalendar lunar = new ChineseCalendar(now);
+        String[] months = {"正", "二", "三", "四", "五", "六", "七", "八", "九", "十", "冬", "腊"};
+        String[] days = {"初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+                "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+                "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"};
+        text(R.id.lunar, "农历 " + (lunar.get(Calendar.IS_LEAP_MONTH) == 1 ? "闰" : "")
+                + months[lunar.get(Calendar.MONTH)] + "月" + days[lunar.get(Calendar.DAY_OF_MONTH) - 1]);
+    }
+
+    private void updateMedia() {
+        media = null;
+        try {
+            MediaSessionManager manager = getSystemService(MediaSessionManager.class);
+            List<MediaController> sessions = manager.getActiveSessions(new ComponentName(this, MediaAccessService.class));
+            if (!sessions.isEmpty()) {
+                media = sessions.get(0);
+                for (MediaController controller : sessions) {
+                    PlaybackState state = controller.getPlaybackState();
+                    if (state != null && state.getState() == PlaybackState.STATE_PLAYING) {
+                        media = controller;
+                        break;
+                    }
+                }
+            }
+        } catch (SecurityException ignored) { /* Permission is optional; media keys still work. */ }
+
+        MediaMetadata data = media == null ? null : media.getMetadata();
+        text(R.id.media_title, data == null ? "暂无播放" : value(data.getString(MediaMetadata.METADATA_KEY_TITLE), "正在播放"));
+        text(R.id.media_artist, data == null ? "音视频" : value(data.getString(MediaMetadata.METADATA_KEY_ARTIST), "音视频"));
+        ImageView cover = findViewById(R.id.album_cover);
+        Bitmap art = data == null ? null : data.getBitmap(MediaMetadata.METADATA_KEY_ART);
+        if (art == null && data != null) art = data.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+        if (art != null) cover.setImageBitmap(art);
+        else cover.setImageResource(R.drawable.launcher_music);
+        boolean playing = isPlaying();
+        ImageButton toggle = findViewById(R.id.toggle_play);
+        toggle.setImageResource(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
+        toggle.setContentDescription(playing ? "暂停" : "播放");
+    }
+
+    private boolean isPlaying() {
+        PlaybackState state = media == null ? null : media.getPlaybackState();
+        return state != null && state.getState() == PlaybackState.STATE_PLAYING;
+    }
+
+    private void mediaKey(int key) {
+        if (media != null) {
+            MediaController.TransportControls controls = media.getTransportControls();
+            if (key == KeyEvent.KEYCODE_MEDIA_PREVIOUS) controls.skipToPrevious();
+            else if (key == KeyEvent.KEYCODE_MEDIA_NEXT) controls.skipToNext();
+            else if (isPlaying()) controls.pause();
+            else controls.play();
+        } else {
+            AudioManager audio = getSystemService(AudioManager.class);
+            audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
+            audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
         }
-
-        return super.onOptionsItemSelected(item);
     }
 
-    @Override
-    public boolean onSupportNavigateUp() {
-        NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_content_main);
-        return NavigationUI.navigateUp(navController, appBarConfiguration)
-                || super.onSupportNavigateUp();
+    private void text(int id, String value) {
+        ((TextView) findViewById(id)).setText(value);
+    }
+
+    private String value(String value, String fallback) {
+        return value == null || value.isEmpty() ? fallback : value;
     }
 }
