@@ -24,6 +24,8 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import org.json.JSONObject;
+
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -33,6 +35,8 @@ public class MainActivity extends AppCompatActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private AppDock dock;
     private MediaController media;
+    private boolean weatherLoading;
+    private long weatherId;
     private final Runnable update = new Runnable() {
         @Override
         public void run() {
@@ -57,13 +61,18 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.previous).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
         findViewById(R.id.toggle_play).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
         findViewById(R.id.next).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT));
-        findViewById(R.id.weather_card).setOnClickListener(v -> showWeather(true));
+        findViewById(R.id.weather_card).setOnClickListener(v -> {
+            showWeather(true);
+            loadWeather(true);
+        });
         findViewById(R.id.close_weather).setOnClickListener(v -> showWeather(false));
         findViewById(R.id.car_card).setOnClickListener(v -> dock.openBoundApp("car_app", "选择车辆信息 App"));
         findViewById(R.id.media_access).setOnClickListener(v ->
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
         findViewById(R.id.set_home).setOnClickListener(v -> requestHomeRole());
         showData();
+        text(R.id.weather_city, BuildConfig.WEATHER_CITY);
+        text(R.id.weather_summary, "正在获取天气");
     }
 
     @Override
@@ -72,6 +81,7 @@ public class MainActivity extends AppCompatActivity {
         dock.render();
         handler.removeCallbacks(update);
         handler.post(update);
+        loadWeather(false);
     }
 
     @Override
@@ -92,13 +102,47 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showData() {
-        text(R.id.weather_summary, LauncherData.TEMPERATURE + "℃  " + LauncherData.WEATHER);
-        text(R.id.weather_city, LauncherData.CITY);
-        text(R.id.weather_detail, LauncherData.TEMPERATURE + "℃  " + LauncherData.WEATHER);
-        text(R.id.weather_detail_info, LauncherData.CITY + "\n最高 " + LauncherData.HIGH + "℃ · 最低 "
-                + LauncherData.LOW + "℃\n湿度 " + LauncherData.HUMIDITY + "%");
         text(R.id.car_mileage, "行驶 " + LauncherData.MILEAGE + " km · 出行 " + LauncherData.TRIPS + " 次");
         text(R.id.car_temperature, "车内 " + LauncherData.INSIDE + "℃ · 车外 " + LauncherData.OUTSIDE + "℃");
+    }
+
+    private void loadWeather(boolean detail) {
+        if (weatherLoading) return;
+        weatherLoading = true;
+        long id = weatherId;
+        new Thread(() -> {
+            try {
+                JSONObject data = detail && id > 0 ? WeatherApi.detail(id) : WeatherApi.current();
+                runOnUiThread(() -> {
+                    weatherLoading = false;
+                    if (!isDestroyed()) showWeatherData(data);
+                });
+            } catch (Exception e) {
+                android.util.Log.w("HeliosApi", "Weather request failed", e);
+                runOnUiThread(() -> {
+                    weatherLoading = false;
+                    if (!isDestroyed() && weatherId == 0) {
+                        text(R.id.weather_summary, "天气暂不可用");
+                        text(R.id.weather_detail, "天气暂不可用");
+                        text(R.id.weather_detail_info, "请检查网络和天气服务配置");
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void showWeatherData(JSONObject data) {
+        weatherId = data.optLong("weatherId");
+        String summary = data.optString("currentTemperature", "--") + "℃  "
+                + data.optString("weatherConditions", "");
+        text(R.id.weather_summary, summary);
+        text(R.id.weather_city, data.optString("area", BuildConfig.WEATHER_CITY));
+        text(R.id.weather_detail, summary);
+        text(R.id.weather_detail_info, data.optString("area") + "  " + data.optString("dateTime")
+                + "\n气温 " + data.optString("intervalTemperature") + "℃"
+                + " · 湿度 " + data.optString("humidity") + "%"
+                + "\n" + data.optString("descriptionOfTheCurrentWindDirection")
+                + "\n" + data.optString("weatherDescription"));
     }
 
     private void updateClock() {
