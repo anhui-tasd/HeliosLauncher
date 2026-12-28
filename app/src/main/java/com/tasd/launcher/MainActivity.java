@@ -1,5 +1,8 @@
 package com.tasd.launcher;
 
+import android.app.Presentation;
+import android.hardware.display.DisplayManager;
+import android.view.Display;
 import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -37,11 +40,17 @@ public class MainActivity extends AppCompatActivity {
     private MediaController media;
     private boolean weatherLoading;
     private long weatherId;
+    private Bitmap artwork;
+    private String weatherInfo = "";
+    private Presentation presentation;
+    private View detail;
+    private int selectedCard;
     private final Runnable update = new Runnable() {
         @Override
         public void run() {
             updateClock();
             updateMedia();
+            renderDetail();
             handler.postDelayed(this, 1000);
         }
     };
@@ -61,12 +70,15 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.previous).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
         findViewById(R.id.toggle_play).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
         findViewById(R.id.next).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT));
-        findViewById(R.id.weather_card).setOnClickListener(v -> {
-            showWeather(true);
-            loadWeather(true);
+        for (int id : new int[]{R.id.media_card, R.id.weather_card, R.id.clock_card, R.id.car_card}) {
+            findViewById(id).setOnClickListener(v -> showCard(v.getId()));
+        }
+        findViewById(R.id.close_detail).setOnClickListener(v -> closeDetail());
+        findViewById(R.id.open_car).setOnClickListener(v -> openCar());
+        findViewById(R.id.car_card).setOnLongClickListener(v -> {
+            openCar();
+            return true;
         });
-        findViewById(R.id.close_weather).setOnClickListener(v -> showWeather(false));
-        findViewById(R.id.car_card).setOnClickListener(v -> dock.openBoundApp("car_app", "选择车辆信息 App"));
         findViewById(R.id.media_access).setOnClickListener(v ->
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
         findViewById(R.id.set_home).setOnClickListener(v -> requestHomeRole());
@@ -96,9 +108,85 @@ public class MainActivity extends AppCompatActivity {
             startActivityForResult(manager.createRequestRoleIntent(RoleManager.ROLE_HOME), 1);
     }
 
-    private void showWeather(boolean visible) {
-        findViewById(R.id.weather_panel).setVisibility(visible ? View.VISIBLE : View.GONE);
-        findViewById(R.id.welcome_panel).setVisibility(visible ? View.GONE : View.VISIBLE);
+    private void openCar() {
+        dock.openBoundApp("car_app", "选择汽车信息 App");
+    }
+
+    @Override
+    protected void onStop() {
+        closeDetail();
+        super.onStop();
+    }
+
+    private void closeDetail() {
+        detail = null;
+        if (presentation != null) presentation.dismiss();
+        presentation = null;
+        findViewById(R.id.detail_panel).setVisibility(View.GONE);
+        findViewById(R.id.welcome_panel).setVisibility(View.VISIBLE);
+    }
+
+    private void showCard(int id) {
+        selectedCard = id;
+        if (id == R.id.weather_card) loadWeather(true);
+        if (presentation == null) {
+            Display[] screens = getSystemService(DisplayManager.class)
+                    .getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION);
+            if (screens.length > 0) {
+                closeDetail();
+                Presentation screen = new Presentation(this, screens[0]);
+                screen.setContentView(R.layout.card_detail);
+                screen.findViewById(R.id.close_detail).setVisibility(View.GONE);
+                screen.setOnDismissListener(dialog -> {
+                    if (presentation == dialog) closeDetail();
+                });
+                try {
+                    screen.show();
+                    presentation = screen;
+                    detail = screen.findViewById(R.id.detail_panel);
+                } catch (WindowManager.InvalidDisplayException ignored) {
+                    // Display disconnected between discovery and show().
+                }
+            }
+        }
+        if (presentation == null) {
+            detail = findViewById(R.id.detail_panel);
+            detail.setVisibility(View.VISIBLE);
+            findViewById(R.id.welcome_panel).setVisibility(View.GONE);
+        }
+        detail.scrollTo(0, 0);
+        renderDetail();
+    }
+
+    private CharSequence label(int id) {
+        return ((TextView) findViewById(id)).getText();
+    }
+
+    private void renderDetail() {
+        if (detail == null) return;
+        ImageView image = detail.findViewById(R.id.detail_image);
+        TextView title = detail.findViewById(R.id.detail_title);
+        TextView info = detail.findViewById(R.id.detail_info);
+        image.setVisibility(selectedCard == R.id.clock_card ? View.GONE : View.VISIBLE);
+        detail.findViewById(R.id.open_car).setVisibility(
+                selectedCard == R.id.car_card && presentation == null ? View.VISIBLE : View.GONE);
+        if (selectedCard == R.id.media_card) {
+            if (artwork != null) image.setImageBitmap(artwork);
+            else image.setImageResource(R.drawable.launcher_music);
+            title.setText(label(R.id.media_title));
+            info.setText(label(R.id.media_artist));
+        } else if (selectedCard == R.id.weather_card) {
+            image.setImageResource(R.drawable.launcher_sun);
+            title.setText(label(R.id.weather_summary));
+            info.setText(weatherInfo);
+        } else if (selectedCard == R.id.clock_card) {
+            title.setText(label(R.id.clock));
+            info.setText(label(R.id.date) + "\n" + label(R.id.lunar));
+        } else {
+            image.setImageResource(R.drawable.launcher_car);
+            title.setText("汽车信息");
+            info.setText(label(R.id.car_mileage) + "\n" + label(R.id.car_temperature));
+        }
     }
 
     private void showData() {
@@ -123,8 +211,8 @@ public class MainActivity extends AppCompatActivity {
                     weatherLoading = false;
                     if (!isDestroyed() && weatherId == 0) {
                         text(R.id.weather_summary, "天气暂不可用");
-                        text(R.id.weather_detail, "天气暂不可用");
-                        text(R.id.weather_detail_info, "请检查网络和天气服务配置");
+                        weatherInfo = "请检查网络或天气服务";
+                        renderDetail();
                     }
                 });
             }
@@ -137,12 +225,12 @@ public class MainActivity extends AppCompatActivity {
                 + data.optString("weatherConditions", "");
         text(R.id.weather_summary, summary);
         text(R.id.weather_city, data.optString("area", BuildConfig.WEATHER_CITY));
-        text(R.id.weather_detail, summary);
-        text(R.id.weather_detail_info, data.optString("area") + "  " + data.optString("dateTime")
+        weatherInfo = data.optString("area") + "  " + data.optString("dateTime")
                 + "\n气温 " + data.optString("intervalTemperature") + "℃"
                 + " · 湿度 " + data.optString("humidity") + "%"
                 + "\n" + data.optString("descriptionOfTheCurrentWindDirection")
-                + "\n" + data.optString("weatherDescription"));
+                + "\n" + data.optString("weatherDescription");
+        renderDetail();
     }
 
     private void updateClock() {
@@ -176,11 +264,11 @@ public class MainActivity extends AppCompatActivity {
         } catch (SecurityException ignored) { /* Permission is optional; media keys still work. */ }
 
         MediaMetadata data = media == null ? null : media.getMetadata();
-        text(R.id.media_title, data == null ? "暂无播放" : value(data.getString(MediaMetadata.METADATA_KEY_TITLE), "正在播放"));
+        text(R.id.media_title, data == null ? "暂无播放" : value(java.util.Objects.toString(data.getDescription().getTitle(), ""), "正在播放"));
         text(R.id.media_artist, data == null ? "音视频" : value(data.getString(MediaMetadata.METADATA_KEY_ARTIST), "音视频"));
         ImageView cover = findViewById(R.id.album_cover);
-        Bitmap art = data == null ? null : data.getBitmap(MediaMetadata.METADATA_KEY_ART);
-        if (art == null && data != null) art = data.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+        Bitmap art = data == null ? null : data.getDescription().getIconBitmap();
+        artwork = art;
         if (art != null) cover.setImageBitmap(art);
         else cover.setImageResource(R.drawable.launcher_music);
         boolean playing = isPlaying();
