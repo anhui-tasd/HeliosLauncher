@@ -1,6 +1,5 @@
 package com.tasd.launcher.utils;
 
-import com.tasd.launcher.BuildConfig;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -13,19 +12,24 @@ import java.nio.charset.StandardCharsets;
 
 public final class HeliosApi {
     private static final String BASE_URL = "http://192.168.1.100:10001/dev-api";
-    private static String token;
+    private final String username;
+    private final String password;
+    private String token;
 
-    private HeliosApi() {}
+    public HeliosApi(String username, String password) {
+        this.username = username;
+        this.password = password;
+    }
 
-    public static synchronized JSONObject get(String path) throws Exception {
+    public synchronized JSONObject get(String path) throws Exception {
         return authorized(path, null);
     }
 
-    public static synchronized JSONObject post(String path, JSONObject body) throws Exception {
+    public synchronized JSONObject post(String path, JSONObject body) throws Exception {
         return authorized(path, body);
     }
 
-    private static JSONObject authorized(String path, JSONObject body) throws Exception {
+    private JSONObject authorized(String path, JSONObject body) throws Exception {
         if (token == null) login();
         JSONObject response = request(path, body);
         if (response.optInt("code") == 401) {
@@ -37,20 +41,20 @@ public final class HeliosApi {
         return response;
     }
 
-    private static void login() throws Exception {
+    private void login() throws Exception {
         token = null;
-        if (BuildConfig.HELIOS_USERNAME.isEmpty() || BuildConfig.HELIOS_PASSWORD.isEmpty())
+        if (username.isEmpty() || password.isEmpty())
             throw new IOException("Configure Helios account in local.properties");
         JSONObject credentials = new JSONObject()
-                .put("username", BuildConfig.HELIOS_USERNAME)
-                .put("password", BuildConfig.HELIOS_PASSWORD);
+                .put("username", username)
+                .put("password", password);
         JSONObject response = request("/login", credentials);
         if (response.optInt("code") != 200 || response.optString("token").isEmpty())
             throw new IOException("Helios login error: " + response.optInt("code"));
         token = response.getString("token");
     }
 
-    private static JSONObject request(String path, JSONObject body) throws Exception {
+    private JSONObject request(String path, JSONObject body) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL(BASE_URL + path).openConnection();
         conn.setConnectTimeout(5000);
         conn.setReadTimeout(5000);

@@ -15,3 +15,18 @@ buildscript {
 task clean(type: Delete) {
     delete rootProject.buildDir
 }
+
+ext.heliosConfig = new Properties()
+def localConfig = rootProject.file('local.properties')
+if (localConfig.exists()) localConfig.withInputStream { heliosConfig.load(it) }
+
+subprojects {
+    plugins.withId('com.android.application') {
+        android.defaultConfig {
+            ['username', 'password'].each { key ->
+                buildConfigField 'String', "HELIOS_${key.toUpperCase(Locale.ROOT)}",
+                        groovy.json.JsonOutput.toJson(heliosConfig.getProperty("helios.$key", ''))
+            }
+        }
+    }
+}

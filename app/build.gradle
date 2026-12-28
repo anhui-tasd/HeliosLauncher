@@ -2,10 +2,6 @@ plugins {
     id 'com.android.application'
 }
 
-def heliosConfig = new Properties()
-def localConfig = rootProject.file('local.properties')
-if (localConfig.exists()) localConfig.withInputStream { heliosConfig.load(it) }
-
 android {
     compileSdk 29
 
@@ -15,9 +11,7 @@ android {
         targetSdk 29
         versionCode 1
         versionName "1.0"
-        buildConfigField 'String', 'HELIOS_USERNAME', groovy.json.JsonOutput.toJson(heliosConfig.getProperty('helios.username', '114514'))
-        buildConfigField 'String', 'HELIOS_PASSWORD', groovy.json.JsonOutput.toJson(heliosConfig.getProperty('helios.password', '123456'))
-        buildConfigField 'String', 'WEATHER_CITY', groovy.json.JsonOutput.toJson(heliosConfig.getProperty('weather.city', '\u5927\u8fde\u5e02'))
+        buildConfigField 'String', 'WEATHER_CITY', groovy.json.JsonOutput.toJson(rootProject.heliosConfig.getProperty('weather.city', '\u5927\u8fde\u5e02'))
     }
 
     buildTypes {
@@ -33,7 +27,6 @@ android {
 }
 
 dependencies {
-
     implementation 'androidx.appcompat:appcompat:1.2.0'
     implementation 'com.google.android.material:material:1.3.0'
 }

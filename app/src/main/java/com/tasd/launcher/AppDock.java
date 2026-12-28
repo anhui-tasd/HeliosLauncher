@@ -59,9 +59,20 @@ final class AppDock {
 
     void render() {
         dock.removeAllViews();
+        int vehicleSlot = -1;
+        for (int i = 0; i < 5; i++) {
+            ComponentName bound = saved("slot_" + i);
+            if (bound != null && "com.tasd.vehicle".equals(bound.getPackageName())) {
+                vehicleSlot = -1;
+                break;
+            }
+            if (bound == null && vehicleSlot == -1) vehicleSlot = i;
+        }
         for (int i = 0; i < 5; i++) {
             String key = "slot_" + i;
-            ComponentName name = saved(key);
+            ComponentName saved = saved(key);
+            ComponentName name = i == vehicleSlot
+                    ? new ComponentName("com.tasd.vehicle", "com.tasd.vehicle.VehicleActivity") : saved;
             ResolveInfo info = name == null ? null : pm.resolveActivity(launchIntent(name), 0);
             LinearLayout item = new LinearLayout(activity);
             item.setOrientation(LinearLayout.VERTICAL);
@@ -110,6 +121,7 @@ final class AppDock {
         if (name != null && pm.resolveActivity(launchIntent(name), 0) != null) {
             launch(name, false);
         } else {
+            if ("car_app".equals(key) && openPackage("com.tasd.vehicle")) return;
             chooseApp(title, selected -> {
                 save(key, selected);
                 launch(selected, false);

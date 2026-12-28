@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.tasd.vehicle">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:theme="@android:style/Theme.Material.Light.NoActionBar.Fullscreen"
+        android:allowBackup="false" android:label="车辆信息" android:icon="@drawable/vehicle"
+        android:networkSecurityConfig="@xml/network_security_config">
+        <activity android:name=".VehicleActivity" android:exported="true" android:screenOrientation="landscape">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
