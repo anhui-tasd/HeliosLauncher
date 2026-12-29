@@ -10,3 +10,4 @@ rootProject.name = "Launcher"
 include ':app'
 include ':vehicle'
 include ':weather'
+include ':media'

@@ -59,6 +59,7 @@ final class AppDock {
 
     private static final String VEHICLE = "com.tasd.vehicle";
 
+    private static final String MEDIA = "com.tasd.media";
     private static final String WEATHER = "com.tasd.weather";
 
     void openVehicle() {
@@ -81,7 +82,7 @@ final class AppDock {
     void render() {
         dock.removeAllViews();
         List<ComponentName> defaults = new ArrayList<>();
-        for (String pkg : new String[]{VEHICLE, WEATHER}) {
+        for (String pkg : new String[]{VEHICLE, WEATHER, MEDIA}) {
             Intent intent = pm.getLaunchIntentForPackage(pkg);
             if (intent != null) defaults.add(intent.getComponent());
         }
@@ -140,6 +141,7 @@ final class AppDock {
         if (name != null && pm.resolveActivity(launchIntent(name), 0) != null) {
             launch(name, false);
         } else {
+            if ("media_app".equals(key) && openPackage(MEDIA)) return;
             chooseApp(title, selected -> {
                 save(key, selected);
                 launch(selected, false);
