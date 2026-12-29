@@ -59,31 +59,37 @@ final class AppDock {
 
     private static final String VEHICLE = "com.tasd.vehicle";
 
+    private static final String WEATHER = "com.tasd.weather";
+
     void openVehicle() {
-        Intent intent = pm.getLaunchIntentForPackage(VEHICLE);
+        openApp(VEHICLE, "车辆信息");
+    }
+
+    void openWeather() {
+        openApp(WEATHER, "天气");
+    }
+
+    private void openApp(String packageName, String label) {
+        Intent intent = pm.getLaunchIntentForPackage(packageName);
         if (intent == null) {
-            toast("请先安装车辆信息应用");
+            toast("请先安装" + label + "应用");
             return;
         }
         start(intent, Display.DEFAULT_DISPLAY);
     }
 
     void render() {
-        Intent vehicle = pm.getLaunchIntentForPackage(VEHICLE);
         dock.removeAllViews();
-        int vehicleSlot = -1;
-        for (int i = 0; i < 5; i++) {
-            ComponentName bound = saved("slot_" + i);
-            if (bound != null && VEHICLE.equals(bound.getPackageName())) {
-                vehicleSlot = -1;
-                break;
-            }
-            if (bound == null && vehicleSlot == -1) vehicleSlot = i;
+        List<ComponentName> defaults = new ArrayList<>();
+        for (String pkg : new String[]{VEHICLE, WEATHER}) {
+            Intent intent = pm.getLaunchIntentForPackage(pkg);
+            if (intent != null) defaults.add(intent.getComponent());
         }
+        for (int i = 0; i < 5; i++) defaults.remove(saved("slot_" + i));
         for (int i = 0; i < 5; i++) {
             String key = "slot_" + i;
-            ComponentName saved = saved(key);
-            ComponentName name = i == vehicleSlot && vehicle != null ? vehicle.getComponent() : saved;
+            ComponentName bound = saved(key);
+            ComponentName name = bound == null && !defaults.isEmpty() ? defaults.remove(0) : bound;
             ResolveInfo info = name == null ? null : pm.resolveActivity(launchIntent(name), 0);
             LinearLayout item = new LinearLayout(activity);
             item.setOrientation(LinearLayout.VERTICAL);
@@ -107,6 +113,7 @@ final class AppDock {
             item.setOnClickListener(v -> {
                 if (info == null) pickSlot(key);
                 else if (VEHICLE.equals(name.getPackageName())) openVehicle();
+                else if (WEATHER.equals(name.getPackageName())) openWeather();
                 else launch(name, false);
             });
             if (info != null) item.setOnLongClickListener(v -> {

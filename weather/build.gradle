@@ -1,0 +1,21 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    compileSdk 29
+    sourceSets.main.java.srcDir '../app/src/main/java/com/tasd/launcher/utils'
+    sourceSets.main.java.srcDir '../app/src/main/java/com/tasd/launcher/weather'
+    defaultConfig {
+        applicationId "com.tasd.weather"
+        minSdk 29
+        targetSdk 29
+        buildConfigField 'String', 'WEATHER_CITY', groovy.json.JsonOutput.toJson(rootProject.heliosConfig.getProperty('weather.city', '\u5927\u8fde\u5e02'))
+        versionCode 1
+        versionName "1.0"
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}

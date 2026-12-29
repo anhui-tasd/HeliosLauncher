@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.tasd.weather">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <application android:theme="@android:style/Theme.Material.Light.NoActionBar.Fullscreen"
+        android:allowBackup="false" android:label="天气" android:icon="@drawable/sun"
+        android:networkSecurityConfig="@xml/network_security_config">
+        <activity android:name=".WeatherActivity" android:exported="true" android:screenOrientation="landscape">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

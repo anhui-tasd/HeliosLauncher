@@ -4,6 +4,7 @@ import android.app.Presentation;
 import android.hardware.display.DisplayManager;
 import android.view.Display;
 import android.app.role.RoleManager;
+import com.tasd.launcher.weather.WeatherApi;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -39,9 +40,8 @@ public class MainActivity extends AppCompatActivity {
     private AppDock dock;
     private MediaController media;
     private boolean weatherLoading;
-    private long weatherId;
+    private final WeatherApi weather = new WeatherApi(BuildConfig.HELIOS_USERNAME, BuildConfig.HELIOS_PASSWORD);
     private Bitmap artwork;
-    private String weatherInfo = "";
     private Presentation presentation;
     private View detail;
     private int selectedCard;
@@ -69,10 +69,11 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.previous).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
         findViewById(R.id.toggle_play).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
         findViewById(R.id.next).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT));
-        for (int id : new int[]{R.id.media_card, R.id.weather_card, R.id.clock_card}) {
+        for (int id : new int[]{R.id.media_card, R.id.clock_card}) {
             findViewById(id).setOnClickListener(v -> showCard(v.getId()));
         }
         findViewById(R.id.close_detail).setOnClickListener(v -> closeDetail());
+        findViewById(R.id.weather_card).setOnClickListener(v -> dock.openWeather());
         findViewById(R.id.car_card).setOnClickListener(v -> dock.openVehicle());
         findViewById(R.id.media_access).setOnClickListener(v ->
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
@@ -99,7 +100,7 @@ public class MainActivity extends AppCompatActivity {
         dock.render();
         handler.removeCallbacks(update);
         handler.post(update);
-        loadWeather(false);
+        loadWeather();
     }
 
     @Override
@@ -130,7 +131,6 @@ public class MainActivity extends AppCompatActivity {
 
     private void showCard(int id) {
         selectedCard = id;
-        if (id == R.id.weather_card) loadWeather(true);
         if (presentation == null) {
             Display[] screens = getSystemService(DisplayManager.class)
                     .getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION);
@@ -175,10 +175,6 @@ public class MainActivity extends AppCompatActivity {
             else image.setImageResource(R.drawable.launcher_music);
             title.setText(label(R.id.media_title));
             info.setText(label(R.id.media_artist));
-        } else if (selectedCard == R.id.weather_card) {
-            image.setImageResource(R.drawable.launcher_sun);
-            title.setText(label(R.id.weather_summary));
-            info.setText(weatherInfo);
         } else if (selectedCard == R.id.clock_card) {
             title.setText(label(R.id.clock));
             info.setText(label(R.id.date) + "\n" + label(R.id.lunar));
@@ -190,43 +186,32 @@ public class MainActivity extends AppCompatActivity {
         text(R.id.car_temperature, "车内 " + LauncherData.INSIDE + "℃ · 车外 " + LauncherData.OUTSIDE + "℃");
     }
 
-    private void loadWeather(boolean detail) {
+    private void loadWeather() {
         if (weatherLoading) return;
         weatherLoading = true;
-        long id = weatherId;
         new Thread(() -> {
             try {
-                JSONObject data = detail && id > 0 ? WeatherApi.detail(id) : WeatherApi.current();
+                JSONObject data = weather.current(BuildConfig.WEATHER_CITY);
                 runOnUiThread(() -> {
                     weatherLoading = false;
-                    if (!isDestroyed()) showWeatherData(data);
+                    if (!isDestroyed() && data != null) showWeatherData(data);
+                    else if (!isDestroyed()) text(R.id.weather_summary, "暂无天气数据");
                 });
             } catch (Exception e) {
                 android.util.Log.w("HeliosApi", "Weather request failed", e);
                 runOnUiThread(() -> {
                     weatherLoading = false;
-                    if (!isDestroyed() && weatherId == 0) {
-                        text(R.id.weather_summary, "天气暂不可用");
-                        weatherInfo = "请检查网络或天气服务";
-                        renderDetail();
-                    }
+                    if (!isDestroyed()) text(R.id.weather_summary, "天气暂不可用");
                 });
             }
         }).start();
     }
 
     private void showWeatherData(JSONObject data) {
-        weatherId = data.optLong("weatherId");
         String summary = data.optString("currentTemperature", "--") + "℃  "
                 + data.optString("weatherConditions", "");
         text(R.id.weather_summary, summary);
         text(R.id.weather_city, data.optString("area", BuildConfig.WEATHER_CITY));
-        weatherInfo = data.optString("area") + "  " + data.optString("dateTime")
-                + "\n气温 " + data.optString("intervalTemperature") + "℃"
-                + " · 湿度 " + data.optString("humidity") + "%"
-                + "\n" + data.optString("descriptionOfTheCurrentWindDirection")
-                + "\n" + data.optString("weatherDescription");
-        renderDetail();
     }
 
     private void updateClock() {
