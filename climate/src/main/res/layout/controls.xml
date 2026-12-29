@@ -1,0 +1,9 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:gravity="center" android:background="#0D2335">
+    <Button android:id="@+id/off" style="@style/Key" android:text="OFF" android:textColor="#FF988A" />
+    <Button android:id="@+id/up" style="@style/Key" android:text="▲" android:textSize="32sp" android:contentDescription="升温" android:textColor="#FFBA86" />
+    <Button android:id="@+id/down" style="@style/Key" android:text="▼" android:textSize="32sp" android:contentDescription="降温" android:textColor="#66DDF4" />
+    <Button android:id="@+id/outside" style="@style/Key" android:text="外循环" />
+    <Button android:id="@+id/inside" style="@style/Key" android:text="内循环" />
+</LinearLayout>

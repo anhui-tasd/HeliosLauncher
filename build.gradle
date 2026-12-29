@@ -22,7 +22,7 @@ if (localConfig.exists()) localConfig.withInputStream { heliosConfig.load(it) }
 
 subprojects {
     plugins.withId('com.android.application') {
-        if (project.name == 'media') return
+        if (project.name in ['media', 'climate']) return
         android.defaultConfig {
             ['username', 'password'].each { key ->
                 buildConfigField 'String', "HELIOS_${key.toUpperCase(Locale.ROOT)}",

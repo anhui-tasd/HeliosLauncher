@@ -82,7 +82,7 @@ final class AppDock {
     void render() {
         dock.removeAllViews();
         List<ComponentName> defaults = new ArrayList<>();
-        for (String pkg : new String[]{VEHICLE, WEATHER, MEDIA}) {
+        for (String pkg : new String[]{VEHICLE, WEATHER, MEDIA, "com.tasd.climate"}) {
             Intent intent = pm.getLaunchIntentForPackage(pkg);
             if (intent != null) defaults.add(intent.getComponent());
         }
