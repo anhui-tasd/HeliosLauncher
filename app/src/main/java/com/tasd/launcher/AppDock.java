@@ -57,12 +57,24 @@ final class AppDock {
                 .setComponent(name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
+    private static final String VEHICLE = "com.tasd.vehicle";
+
+    void openVehicle() {
+        Intent intent = pm.getLaunchIntentForPackage(VEHICLE);
+        if (intent == null) {
+            toast("请先安装车辆信息应用");
+            return;
+        }
+        start(intent, Display.DEFAULT_DISPLAY);
+    }
+
     void render() {
+        Intent vehicle = pm.getLaunchIntentForPackage(VEHICLE);
         dock.removeAllViews();
         int vehicleSlot = -1;
         for (int i = 0; i < 5; i++) {
             ComponentName bound = saved("slot_" + i);
-            if (bound != null && "com.tasd.vehicle".equals(bound.getPackageName())) {
+            if (bound != null && VEHICLE.equals(bound.getPackageName())) {
                 vehicleSlot = -1;
                 break;
             }
@@ -71,8 +83,7 @@ final class AppDock {
         for (int i = 0; i < 5; i++) {
             String key = "slot_" + i;
             ComponentName saved = saved(key);
-            ComponentName name = i == vehicleSlot
-                    ? new ComponentName("com.tasd.vehicle", "com.tasd.vehicle.VehicleActivity") : saved;
+            ComponentName name = i == vehicleSlot && vehicle != null ? vehicle.getComponent() : saved;
             ResolveInfo info = name == null ? null : pm.resolveActivity(launchIntent(name), 0);
             LinearLayout item = new LinearLayout(activity);
             item.setOrientation(LinearLayout.VERTICAL);
@@ -95,6 +106,7 @@ final class AppDock {
             item.setContentDescription(label.getText());
             item.setOnClickListener(v -> {
                 if (info == null) pickSlot(key);
+                else if (VEHICLE.equals(name.getPackageName())) openVehicle();
                 else launch(name, false);
             });
             if (info != null) item.setOnLongClickListener(v -> {
@@ -121,7 +133,6 @@ final class AppDock {
         if (name != null && pm.resolveActivity(launchIntent(name), 0) != null) {
             launch(name, false);
         } else {
-            if ("car_app".equals(key) && openPackage("com.tasd.vehicle")) return;
             chooseApp(title, selected -> {
                 save(key, selected);
                 launch(selected, false);

@@ -4,8 +4,8 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.app.Presentation;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
 import android.view.Display;
@@ -19,19 +19,12 @@ import android.widget.TextView;
 
 import org.json.JSONObject;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-
-import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import static com.tasd.vehicle.VehicleData.*;
 
 public final class VehicleActivity extends Activity {
     private static final int INK = 0xff143449, MUTED = 0xff476778, BLUE = 0xff086c81,
-            PAPER = 0xffffffff, BG = 0xffeaf2f6;
-    private int requestId;
-    private final List<JSONObject> records = new ArrayList<>();
+            PAPER = 0xffffffff;
     private VehicleData data = new VehicleData();
     private LinearLayout menu, specs, history;
     private TextView status, start, advice;
@@ -43,138 +36,110 @@ public final class VehicleActivity extends Activity {
         super.onCreate(state);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-        LinearLayout root = box(this, false);
-        root.setBackgroundColor(BG);
-        pad(root, 12, 10);
-        LinearLayout top = box(this, true);
-        root.addView(top);
-        top.addView(button(this, "‹  返回", v -> finish()));
-        top.addView(label(this, "  车辆信息", 21, INK), weight(1));
-        status = label(this, data.status, 13, MUTED);
-        status.setMaxLines(1);
-        top.addView(status, weight(1));
-        LinearLayout content = box(this, true);
-        root.addView(content, MATCH_PARENT, 0);
-        ((LinearLayout.LayoutParams) content.getLayoutParams()).weight = 1;
-        menu = column(content, 19);
-        specs = column(content, 47);
-        LinearLayout right = box(this, false);
-        card(content, right, 34);
-        right.addView(label(this, "胎压监测", 18, INK));
-        start = button(this, "开始检测", v -> scan());
-        right.addView(start);
-        advice = button(this, "保养建议", v -> show(records.isEmpty() ? null : records.get(0), true));
-        advice.setBackground(surface(BG));
-        advice.setTextColor(BLUE);
-        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT);
-        gap.topMargin = dp(6);
-        right.addView(advice, gap);
-        right.addView(label(this, "历史记录  /  bar", 13, MUTED));
-        history = scroll(right);
-        setContentView(root);
+        setContentView(R.layout.activity_vehicle);
+        findViewById(R.id.back).setOnClickListener(v -> finish());
+        status = findViewById(R.id.status);
+        status.setText(data.status);
+        menu = findViewById(R.id.menu);
+        specs = findViewById(R.id.specs);
+        history = findViewById(R.id.history);
+        start = findViewById(R.id.start);
+        advice = findViewById(R.id.advice);
+        start.setOnClickListener(v -> {
+            if (scanning) closePanel();
+            else load(true);
+        });
+        advice.setOnClickListener(v -> show(latest(), true));
+        for (int i = 0; i < SECTIONS.length; i++) {
+            int target = i;
+            menu.addView(button(this, SECTIONS[i], v -> select(target)));
+        }
         select(0);
-        start.setEnabled(false);
-        start.setAlpha(.5f);
+        load(false);
+    }
+
+    private JSONObject latest() {
+        return data.records.isEmpty() ? null : data.records.get(0);
+    }
+
+    private void load(boolean scan) {
+        scanning = scan;
+        start.setEnabled(scan);
+        advice.setEnabled(false);
+        if (scan) {
+            start.setText(R.string.cancel);
+            show(null, false);
+        }
+        Dialog target = panel;
         new Thread(() -> {
+            long started = android.os.SystemClock.elapsedRealtime();
             VehicleData loaded = VehicleData.load();
+            if (scan && loaded.records.isEmpty())
+                android.os.SystemClock.sleep(Math.max(0, 1100 - (android.os.SystemClock.elapsedRealtime() - started)));
             runOnUiThread(() -> {
                 if (isDestroyed() || isFinishing()) return;
+                if (scan && (panel != target || !target.isShowing())) return;
+                if (scan && loaded.records.isEmpty()) {
+                    if (loaded.car.optLong("carId") == data.car.optLong("carId"))
+                        loaded.records.addAll(data.records);
+                    if (loaded.records.isEmpty() || loaded.records.get(0).optBoolean("local"))
+                        loaded.addLocalReading();
+                }
                 data = loaded;
                 status.setText(data.status);
                 select(section);
                 refresh();
-                start.setEnabled(true);
-                start.setAlpha(1);
+                resetControls();
+                if (scan) show(latest(), false);
             });
         }).start();
     }
 
     private void select(int index) {
         section = index;
-        menu.removeAllViews();
-        for (int i = 0; i < SECTIONS.length; i++) {
-            int target = i;
-            TextView tab = button(this, SECTIONS[i], v -> select(target));
-            if (i != index) {
-                tab.setTextColor(MUTED);
-                tab.setBackgroundColor(PAPER);
-            }
-            menu.addView(tab);
+        for (int i = 0; i < menu.getChildCount(); i++) {
+            TextView tab = (TextView) menu.getChildAt(i);
+            tab.setTextColor(i == index ? PAPER : MUTED);
+            tab.setBackgroundTintList(ColorStateList.valueOf(i == index ? BLUE : PAPER));
         }
         specs.removeAllViews();
         ((ScrollView) specs.getParent()).scrollTo(0, 0);
         specs.addView(label(this, SECTIONS[index], 18, INK));
         for (String[] field : FIELDS[index]) {
-            LinearLayout row = box(this, true);
-            String value = data.car.optString(field[0], "").trim();
-            value = value.isEmpty() || value.equals("null") ? "—" : (value + " " + field[2]).trim();
-            row.addView(label(this, field[1], 13, MUTED), weight(4));
-            TextView display = label(this, value, 14, INK);
-            display.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-            row.addView(display, weight(6));
-            row.setMinimumHeight(dp(38));
+            View row = getLayoutInflater().inflate(R.layout.vehicle_field, specs, false);
+            TextView name = row.findViewById(android.R.id.text1);
+            TextView value = row.findViewById(android.R.id.text2);
+            name.setText(field[1]);
+            String raw = data.car.isNull(field[0]) ? "" : data.car.optString(field[0]).trim();
+            if (raw.isEmpty() || "null".equalsIgnoreCase(raw)) raw = field[3];
+            value.setText((raw + " " + field[2]).trim());
             specs.addView(row);
-            View line = new View(this);
-            line.setBackgroundColor(BG);
-            specs.addView(line, MATCH_PARENT, dp(1));
         }
     }
 
     private void refresh() {
-        records.clear();
-        for (int i = 0; i < data.history.length(); i++) {
-            JSONObject row = data.history.optJSONObject(i);
-            if (row != null) records.add(row);
-        }
-        records.sort(Comparator.comparing(VehicleData::time).reversed());
         history.removeAllViews();
-        if (records.isEmpty()) history.addView(label(this, data.emptyMessage, 13, MUTED));
-        for (JSONObject row : records) {
+        if (data.records.isEmpty()) history.addView(label(this, data.emptyMessage, 13, MUTED));
+        for (JSONObject row : data.records) {
             StringBuilder values = new StringBuilder();
             for (String key : KEYS) values.append("  ").append(row.optString(key, "—"));
             TextView item = label(this, time(row) + "\n" + values, 12, BLUE);
-            pad(item, 4, 8);
             item.setOnClickListener(v -> show(row, false));
             history.addView(item);
         }
     }
 
-    private void scan() {
-        if (scanning) return;
-        scanning = true;
-        start.setText("取消检测");
-        start.setOnClickListener(v -> closePanel());
-        advice.setEnabled(false);
-        show(null, false);
-        int request = ++requestId;
-        new Thread(() -> {
-            VehicleData loaded = VehicleData.load();
-            runOnUiThread(() -> {
-                if (request != requestId || panel == null || !panel.isShowing()) return;
-                scanning = false;
-                resetControls();
-                data = loaded;
-                status.setText(data.status);
-                select(section);
-                refresh();
-                show(records.isEmpty() ? null : records.get(0), false);
-            });
-        }).start();
-    }
-
     private void resetControls() {
-        start.setText("开始检测");
-        start.setOnClickListener(v -> scan());
+        scanning = false;
+        start.setText(R.string.scan);
+        start.setEnabled(true);
         advice.setEnabled(true);
     }
 
     private void closePanel() {
-        requestId++;
         if (scanning) resetControls();
-        scanning = false;
-        Dialog old = panel;
+        if (panel != null) panel.dismiss();
         panel = null;
-        if (old != null) old.dismiss();
     }
 
     @Override protected void onStop() {
@@ -208,17 +173,16 @@ public final class VehicleActivity extends Activity {
             });
         }
         Context c = panel.getContext();
-        LinearLayout root = box(c, false);
-        root.setBackgroundColor(BG);
-        pad(root, 16, 10);
-        LinearLayout header = box(c, true);
-        header.addView(button(c, "×  关闭", v -> closePanel()));
-        header.addView(label(c, tips ? "  保养建议" : "  胎压检测", 20, INK), weight(1));
-        if (tips) header.addView(button(c, "确认", v -> closePanel()));
-        root.addView(header);
-        LinearLayout body = scroll(root);
-        body.setGravity(Gravity.CENTER_HORIZONTAL);
+        panel.setContentView(R.layout.pressure_panel);
+        TextView title = panel.findViewById(R.id.title);
+        title.setText(tips ? R.string.advice : R.string.check);
+        panel.findViewById(R.id.close).setOnClickListener(v -> closePanel());
+        panel.findViewById(R.id.confirm).setOnClickListener(v -> closePanel());
+        panel.findViewById(R.id.confirm).setVisibility(tips ? View.VISIBLE : View.GONE);
+        LinearLayout body = panel.findViewById(R.id.body);
         if (row != null) body.addView(label(c, "记录时间  " + time(row), 14, MUTED));
+        if (row != null && row.optBoolean("local"))
+            body.addView(label(c, "保养请以冷胎实测和车辆标牌为准", 13, MUTED));
         if (tips) {
             if (row == null) body.addView(label(c, data.emptyMessage, 15, BLUE));
             else for (int i = 0; i < 4; i++) body.addView(label(c, reading(row, i)
@@ -229,8 +193,9 @@ public final class VehicleActivity extends Activity {
         } else {
             ImageView car = new ImageView(c);
             car.setImageResource(R.drawable.vehicle);
-            car.setContentDescription("车辆示意图");
-            LinearLayout wheels = box(c, true);
+            car.setContentDescription("车辆");
+            LinearLayout wheels = new LinearLayout(c);
+            wheels.setGravity(Gravity.CENTER_VERTICAL);
             if (row != null) wheels.addView(side(c, row, 0));
             int size = Math.round(104 * c.getResources().getDisplayMetrics().density);
             wheels.addView(car, size, size);
@@ -239,7 +204,6 @@ public final class VehicleActivity extends Activity {
             if (row == null) body.addView(label(c, scanning ? "Loading..." : data.emptyMessage, 20, BLUE));
             if (!scanning) body.addView(button(c, "查看保养建议  ›", v -> show(row, true)));
         }
-        panel.setContentView(root);
     }
 
     private String reading(JSONObject row, int i) {
@@ -250,71 +214,21 @@ public final class VehicleActivity extends Activity {
         return label(c, reading(row, i) + "\n\n" + reading(row, i + 2), 17, INK);
     }
 
-    private int dp(int n) {
-        return Math.round(n * getResources().getDisplayMetrics().density);
-    }
-
-    private void pad(View v, int x, int y) {
-        float density = v.getResources().getDisplayMetrics().density;
-        x = Math.round(x * density);
-        y = Math.round(y * density);
-        v.setPadding(x, y, x, y);
-    }
-
-    private LinearLayout box(Context c, boolean horizontal) {
-        LinearLayout box = new LinearLayout(c);
-        box.setOrientation(horizontal ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER_VERTICAL);
-        return box;
-    }
-
-    private LinearLayout.LayoutParams weight(int w) {
-        return new LinearLayout.LayoutParams(0, WRAP_CONTENT, w);
-    }
-
-    private GradientDrawable surface(int color) {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(12));
-        bg.setColor(color);
-        return bg;
-    }
-
-    private void card(LinearLayout parent, LinearLayout child, int w) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, MATCH_PARENT, w);
-        params.setMargins(dp(4), dp(6), dp(4), 0);
-        pad(child, 7, 6);
-        child.setBackground(surface(PAPER));
-        parent.addView(child, params);
-    }
-
-    private LinearLayout column(LinearLayout parent, int weight) {
-        LinearLayout col = box(this, false);
-        card(parent, col, weight);
-        return scroll(col);
-    }
-
-    private LinearLayout scroll(LinearLayout parent) {
-        Context c = parent.getContext();
-        ScrollView scroller = new ScrollView(c);
-        parent.addView(scroller, new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1));
-        LinearLayout child = box(c, false);
-        scroller.addView(child);
-        return child;
-    }
-
     private TextView label(Context c, String text, int size, int color) {
         TextView view = new TextView(c);
         view.setText(text);
         view.setTextColor(color);
         view.setTextSize(size);
         if (size >= 18) view.setTypeface(Typeface.DEFAULT_BOLD);
-        pad(view, 5, 5);
+        int pad = Math.round(6 * c.getResources().getDisplayMetrics().density);
+        view.setPadding(pad, pad, pad, pad);
         return view;
     }
 
     private TextView button(Context c, String text, View.OnClickListener click) {
         TextView view = label(c, text, 14, PAPER);
-        view.setBackground(surface(BLUE));
+        view.setBackgroundResource(R.drawable.card);
+        view.setBackgroundTintList(ColorStateList.valueOf(BLUE));
         view.setGravity(Gravity.CENTER);
         float density = c.getResources().getDisplayMetrics().density;
         view.setMinHeight(Math.round(44 * density));

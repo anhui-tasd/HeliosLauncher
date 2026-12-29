@@ -69,15 +69,11 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.previous).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
         findViewById(R.id.toggle_play).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
         findViewById(R.id.next).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT));
-        for (int id : new int[]{R.id.media_card, R.id.weather_card, R.id.clock_card, R.id.car_card}) {
+        for (int id : new int[]{R.id.media_card, R.id.weather_card, R.id.clock_card}) {
             findViewById(id).setOnClickListener(v -> showCard(v.getId()));
         }
         findViewById(R.id.close_detail).setOnClickListener(v -> closeDetail());
-        findViewById(R.id.open_car).setOnClickListener(v -> openCar());
-        findViewById(R.id.car_card).setOnLongClickListener(v -> {
-            openCar();
-            return true;
-        });
+        findViewById(R.id.car_card).setOnClickListener(v -> dock.openVehicle());
         findViewById(R.id.media_access).setOnClickListener(v ->
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
         findViewById(R.id.set_home).setOnClickListener(v -> requestHomeRole());
@@ -116,10 +112,6 @@ public class MainActivity extends AppCompatActivity {
         RoleManager manager = getSystemService(RoleManager.class);
         if (manager.isRoleAvailable(RoleManager.ROLE_HOME) && !manager.isRoleHeld(RoleManager.ROLE_HOME))
             startActivityForResult(manager.createRequestRoleIntent(RoleManager.ROLE_HOME), 1);
-    }
-
-    private void openCar() {
-        dock.openBoundApp("car_app", "选择汽车信息 App");
     }
 
     @Override
@@ -178,8 +170,6 @@ public class MainActivity extends AppCompatActivity {
         TextView title = detail.findViewById(R.id.detail_title);
         TextView info = detail.findViewById(R.id.detail_info);
         image.setVisibility(selectedCard == R.id.clock_card ? View.GONE : View.VISIBLE);
-        detail.findViewById(R.id.open_car).setVisibility(
-                selectedCard == R.id.car_card && presentation == null ? View.VISIBLE : View.GONE);
         if (selectedCard == R.id.media_card) {
             if (artwork != null) image.setImageBitmap(artwork);
             else image.setImageResource(R.drawable.launcher_music);
@@ -192,10 +182,6 @@ public class MainActivity extends AppCompatActivity {
         } else if (selectedCard == R.id.clock_card) {
             title.setText(label(R.id.clock));
             info.setText(label(R.id.date) + "\n" + label(R.id.lunar));
-        } else {
-            image.setImageResource(R.drawable.launcher_car);
-            title.setText("汽车信息");
-            info.setText(label(R.id.car_mileage) + "\n" + label(R.id.car_temperature));
         }
     }
 
