@@ -1,10 +1,32 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
-    android:layout_marginHorizontal="2dp" android:background="#1A415A" android:gravity="center"
-    android:orientation="vertical" android:paddingVertical="5dp">
-    <TextView android:id="@+id/day" style="@style/Day" android:textColor="#A2E7F2" />
-    <TextView android:id="@+id/temperatures" style="@style/Day" android:textStyle="bold" />
-    <ImageView android:id="@+id/symbol" android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1.4" android:scaleType="fitCenter" android:contentDescription="@null" />
-    <TextView android:id="@+id/sky" style="@style/Day" />
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_marginHorizontal="2dp"
+    android:layout_weight="1"
+    android:background="@drawable/launcher_card"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingVertical="5dp">
+
+    <TextView
+        android:id="@+id/day"
+        style="@style/Day"
+        android:textColor="@color/accent" />
+
+    <TextView
+        android:id="@+id/temperatures"
+        style="@style/Day"
+        android:textStyle="bold" />
+
+    <ImageView
+        android:id="@+id/symbol"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1.4"
+        android:contentDescription="@null"
+        android:scaleType="fitCenter" />
+
+    <TextView
+        android:id="@+id/sky"
+        style="@style/Day" />
 </LinearLayout>

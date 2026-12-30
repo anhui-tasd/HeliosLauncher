@@ -221,15 +221,17 @@
                     android:text="欢迎使用 Launcher"
                     android:textSize="16sp" />
 
-                <Button
+                <android.widget.Button
                     android:id="@+id/set_home"
+                    style="@style/CabinButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
                     android:text="设为默认桌面" />
 
-                <Button
+                <android.widget.Button
                     android:id="@+id/media_access"
+                    style="@style/CabinButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="开启媒体信息访问" />

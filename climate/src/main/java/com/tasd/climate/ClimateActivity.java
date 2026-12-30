@@ -52,6 +52,7 @@ public class ClimateActivity extends Activity implements DisplayManager.DisplayL
             int size = (int) (40 * button.getResources().getDisplayMetrics().density);
             image.setBounds(0, 0, size, size);
             button.setCompoundDrawables(null, image, null, null);
+            button.setSelected(inside == (id == R.id.inside));
             button.setOnClickListener(v -> circulate(id == R.id.inside));
         }
     }
@@ -75,6 +76,12 @@ public class ClimateActivity extends Activity implements DisplayManager.DisplayL
         if (off) return;
         timer.removeCallbacksAndMessages(null);
         inside = internal;
+        local.findViewById(R.id.inside).setSelected(inside);
+        local.findViewById(R.id.outside).setSelected(!inside);
+        if (panel != null) {
+            panel.findViewById(R.id.inside).setSelected(inside);
+            panel.findViewById(R.id.outside).setSelected(!inside);
+        }
         title.setText(inside ? "内循环" : "外循环");
         value.setVisibility(View.GONE);
         cabin.start(inside);
@@ -92,7 +99,7 @@ public class ClimateActivity extends Activity implements DisplayManager.DisplayL
             if (d.getDisplayId() == getWindowManager().getDefaultDisplay().getDisplayId()) continue;
             if (panel != null && panel.isShowing() && panel.getDisplay().getDisplayId() == d.getDisplayId()) return;
             dismissPanel();
-            Presentation next = new Presentation(this, d, android.R.style.Theme_Material_NoActionBar_Fullscreen);
+            Presentation next = new Presentation(this, d, R.style.CabinTheme);
             View keys = View.inflate(next.getContext(), R.layout.controls, null);
             controls(keys);
             next.setContentView(keys);

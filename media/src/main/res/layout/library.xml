@@ -1,21 +1,75 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="#0B1A29" android:orientation="vertical" android:padding="16dp">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/launcher_bg"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:gravity="center_vertical">
-        <Button android:id="@+id/exit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="‹ 返回" />
-        <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_weight="1"
-            android:layout_height="wrap_content" android:text="本地视频" android:paddingStart="14dp"
-            android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" />
-        <Button android:id="@+id/stop" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="停止副屏播放" android:visibility="gone" />
-        <Button android:id="@+id/open" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="打开文件" />
-        <Button android:id="@+id/refresh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="刷新" />
+
+        <Button
+            android:id="@+id/exit"
+            style="@style/CabinButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="‹ 返回" />
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingStart="14dp"
+            android:text="本地视频"
+            android:textColor="@color/ink"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/stop"
+            style="@style/CabinButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="停止副屏播放"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/open"
+            style="@style/CabinButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="打开文件" />
+
+        <Button
+            android:id="@+id/refresh"
+            style="@style/CabinButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="刷新" />
     </LinearLayout>
-    <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="24dp" android:padding="14dp" android:gravity="center"
-        android:textSize="17sp" android:textColor="#A7E4E5" android:background="@drawable/card" />
-    <GridView android:id="@+id/grid" android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:layout_marginTop="14dp" android:numColumns="auto_fit"
-        android:columnWidth="196dp" android:horizontalSpacing="14dp" android:verticalSpacing="14dp" />
+
+    <TextView
+        android:id="@+id/empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:background="@drawable/launcher_card"
+        android:gravity="center"
+        android:padding="14dp"
+        android:textColor="@color/accent"
+        android:textSize="17sp" />
+
+    <GridView
+        android:id="@+id/grid"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="14dp"
+        android:layout_weight="1"
+        android:columnWidth="196dp"
+        android:horizontalSpacing="14dp"
+        android:numColumns="auto_fit"
+        android:verticalSpacing="14dp" />
 </LinearLayout>

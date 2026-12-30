@@ -2,7 +2,6 @@ package com.tasd.weather;
 
 import android.app.Activity;
 import android.app.Presentation;
-import android.graphics.Color;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
 import android.view.Display;
@@ -154,8 +153,9 @@ public class WeatherActivity extends Activity implements DisplayManager.DisplayL
             tab.setGravity(android.view.Gravity.CENTER);
             int width = Math.round(80 * getResources().getDisplayMetrics().density);
             tab.setMinWidth(width);
-            tab.setTextColor(Color.WHITE);
-            tab.setBackgroundColor(city.equals(name) ? 0xff087c89 : Color.TRANSPARENT);
+            tab.setTextColor(getColor(R.color.ink));
+            tab.setBackgroundResource(R.drawable.cabin_control);
+            tab.setSelected(city.equals(name));
             tab.setOnClickListener(v -> select(name));
             list.addView(tab, LinearLayout.LayoutParams.WRAP_CONTENT, Math.round(width * .75f));
         }
@@ -209,7 +209,7 @@ public class WeatherActivity extends Activity implements DisplayManager.DisplayL
             if (target.getDisplayId() == getWindowManager().getDefaultDisplay().getDisplayId()) continue;
             if (screen != null && screen.isShowing() && screen.getDisplay().getDisplayId() == target.getDisplayId()) return;
             dismissScreen();
-            Presentation next = new Presentation(this, target);
+            Presentation next = new Presentation(this, target, R.style.CabinTheme);
             next.setContentView(R.layout.forecast);
             try {
                 next.show();

@@ -1,35 +1,115 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="#000000" android:keepScreenOn="true">
-    <VideoView android:id="@+id/video" android:layout_width="match_parent"
-        android:layout_height="match_parent" android:layout_gravity="center" />
-    <FrameLayout android:id="@+id/touch" android:layout_width="match_parent" android:layout_height="match_parent">
-        <LinearLayout android:id="@+id/controls" android:layout_width="match_parent"
-            android:layout_height="match_parent" android:orientation="vertical" android:visibility="gone">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:background="#CC0B1A29" android:gravity="center_vertical">
-                <Button android:id="@+id/back" style="@style/Control" android:text="‹ 返回" />
-                <TextView android:id="@+id/name" android:layout_width="0dp" android:layout_weight="1"
-                    android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="17sp"
-                    android:paddingHorizontal="12dp" android:maxLines="1" android:ellipsize="end" />
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000"
+    android:keepScreenOn="true">
+
+    <VideoView
+        android:id="@+id/video"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center" />
+
+    <FrameLayout
+        android:id="@+id/touch"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:id="@+id/controls"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/surface"
+                android:gravity="center_vertical">
+
+                <Button
+                    android:id="@+id/back"
+                    style="@style/Control"
+                    android:text="‹ 返回" />
+
+                <TextView
+                    android:id="@+id/name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:paddingHorizontal="12dp"
+                    android:textColor="@color/ink"
+                    android:textSize="17sp" />
             </LinearLayout>
-            <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:background="#DE0B1A29" android:gravity="center">
-                <Button android:id="@+id/rewind" style="@style/Control" android:text="快退 10 秒" />
-                <Button android:id="@+id/toggle" style="@style/Control" android:text="暂停" />
-                <Button android:id="@+id/forward" style="@style/Control" android:text="快进 10 秒" />
-                <Button android:id="@+id/others" style="@style/Control" android:text="其他视频" />
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/surface"
+                android:gravity="center">
+
+                <Button
+                    android:id="@+id/rewind"
+                    style="@style/Control"
+                    android:text="快退 10 秒" />
+
+                <Button
+                    android:id="@+id/toggle"
+                    style="@style/Control"
+                    android:text="暂停" />
+
+                <Button
+                    android:id="@+id/forward"
+                    style="@style/Control"
+                    android:text="快进 10 秒" />
+
+                <Button
+                    android:id="@+id/others"
+                    style="@style/Control"
+                    android:text="其他视频" />
             </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:background="#DE0B1A29" android:gravity="center_vertical" android:paddingHorizontal="16dp">
-                <TextView android:id="@+id/position" style="@style/Time" />
-                <SeekBar android:id="@+id/seek" android:layout_width="0dp" android:layout_weight="1"
-                    android:layout_height="46dp" android:progressTint="#55E3D5" android:thumbTint="#55E3D5" />
-                <TextView android:id="@+id/duration" style="@style/Time" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/surface"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp">
+
+                <TextView
+                    android:id="@+id/position"
+                    style="@style/Time" />
+
+                <SeekBar
+                    android:id="@+id/seek"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:progressTint="@color/accent"
+                    android:thumbTint="@color/accent" />
+
+                <TextView
+                    android:id="@+id/duration"
+                    style="@style/Time" />
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>
-    <ListView android:id="@+id/playlist" android:layout_width="300dp" android:layout_height="match_parent"
-        android:layout_gravity="end" android:background="#FA183044" android:visibility="gone" />
+
+    <ListView
+        android:id="@+id/playlist"
+        android:layout_width="300dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:background="@drawable/cabin_dialog"
+        android:divider="@null"
+        android:padding="14dp"
+        android:visibility="gone" />
 </FrameLayout>

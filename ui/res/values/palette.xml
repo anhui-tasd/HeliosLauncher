@@ -1,0 +1,36 @@
+<resources>
+    <color name="ink">#16384B</color>
+    <color name="caption">#526E80</color>
+    <color name="accent">#176986</color>
+    <color name="symbol">#157D9E</color>
+    <dimen name="cabin_radius">18dp</dimen>
+    <color name="paper">#FFFFFF</color>
+    <color name="surface">#FAFFFFFF</color>
+    <color name="mist">#EAF2F6</color>
+
+    <style name="CabinTheme" parent="@android:style/Theme.Material.Light.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@drawable/launcher_bg</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/caption</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorControlHighlight">#33157D9E</item>
+        <item name="android:alertDialogTheme">@style/CabinDialog</item>
+    </style>
+    <style name="CabinDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/caption</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="android:windowBackground">@drawable/cabin_dialog</item>
+        <item name="android:buttonBarButtonStyle">@style/CabinButton</item>
+        <item name="android:colorControlHighlight">#33157D9E</item>
+    </style>
+    <style name="CabinButton" parent="@android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/cabin_control</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+</resources>

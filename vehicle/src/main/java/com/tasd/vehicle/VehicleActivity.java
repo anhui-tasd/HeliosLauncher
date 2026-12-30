@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.app.Presentation;
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
@@ -23,8 +22,7 @@ import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import static com.tasd.vehicle.VehicleData.*;
 
 public final class VehicleActivity extends Activity {
-    private static final int INK = 0xff143449, MUTED = 0xff476778, BLUE = 0xff086c81,
-            PAPER = 0xffffffff;
+    private int ink, caption, accent;
     private VehicleData data = new VehicleData();
     private LinearLayout menu, specs, history;
     private TextView status, start, advice;
@@ -34,6 +32,9 @@ public final class VehicleActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        ink = getColor(R.color.ink);
+        caption = getColor(R.color.caption);
+        accent = getColor(R.color.accent);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         setContentView(R.layout.activity_vehicle);
@@ -99,12 +100,11 @@ public final class VehicleActivity extends Activity {
         section = index;
         for (int i = 0; i < menu.getChildCount(); i++) {
             TextView tab = (TextView) menu.getChildAt(i);
-            tab.setTextColor(i == index ? PAPER : MUTED);
-            tab.setBackgroundTintList(ColorStateList.valueOf(i == index ? BLUE : PAPER));
+            tab.setSelected(i == index);
         }
         specs.removeAllViews();
         ((ScrollView) specs.getParent()).scrollTo(0, 0);
-        specs.addView(label(this, SECTIONS[index], 18, INK));
+        specs.addView(label(this, SECTIONS[index], 18, ink));
         for (String[] field : FIELDS[index]) {
             View row = getLayoutInflater().inflate(R.layout.vehicle_field, specs, false);
             TextView name = row.findViewById(android.R.id.text1);
@@ -119,11 +119,12 @@ public final class VehicleActivity extends Activity {
 
     private void refresh() {
         history.removeAllViews();
-        if (data.records.isEmpty()) history.addView(label(this, data.emptyMessage, 13, MUTED));
+        if (data.records.isEmpty()) history.addView(label(this, data.emptyMessage, 13, caption));
         for (JSONObject row : data.records) {
             StringBuilder values = new StringBuilder();
             for (String key : KEYS) values.append("  ").append(row.optString(key, "—"));
-            TextView item = label(this, time(row) + "\n" + values, 12, BLUE);
+            TextView item = label(this, time(row) + "\n" + values, 12, accent);
+            item.setBackgroundResource(R.drawable.cabin_control);
             item.setOnClickListener(v -> show(row, false));
             history.addView(item);
         }
@@ -152,14 +153,14 @@ public final class VehicleActivity extends Activity {
                 .getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION);
         for (Display screen : screens) {
             try {
-                Presentation p = new Presentation(this, screen);
+                Presentation p = new Presentation(this, screen, R.style.CabinTheme);
                 p.show();
                 return p;
             } catch (WindowManager.InvalidDisplayException ignored) {
                 // Another display or the local preview can still be used.
             }
         }
-        Dialog dialog = new Dialog(this, android.R.style.Theme_Material_Light_NoActionBar_Fullscreen);
+        Dialog dialog = new Dialog(this, R.style.CabinTheme);
         dialog.show();
         return dialog;
     }
@@ -180,16 +181,16 @@ public final class VehicleActivity extends Activity {
         panel.findViewById(R.id.confirm).setOnClickListener(v -> closePanel());
         panel.findViewById(R.id.confirm).setVisibility(tips ? View.VISIBLE : View.GONE);
         LinearLayout body = panel.findViewById(R.id.body);
-        if (row != null) body.addView(label(c, "记录时间  " + time(row), 14, MUTED));
+        if (row != null) body.addView(label(c, "记录时间  " + time(row), 14, caption));
         if (row != null && row.optBoolean("local"))
-            body.addView(label(c, "保养请以冷胎实测和车辆标牌为准", 13, MUTED));
+            body.addView(label(c, "保养请以冷胎实测和车辆标牌为准", 13, caption));
         if (tips) {
-            if (row == null) body.addView(label(c, data.emptyMessage, 15, BLUE));
+            if (row == null) body.addView(label(c, data.emptyMessage, 15, accent));
             else for (int i = 0; i < 4; i++) body.addView(label(c, reading(row, i)
-                    + "   " + data.advice(row, i), 15, BLUE));
-            body.addView(label(c, "日常保养", 18, INK));
+                    + "   " + data.advice(row, i), 15, accent));
+            body.addView(label(c, "日常保养", 18, ink));
             body.addView(label(c, "定期检查冷胎气压，以车辆标牌为准。检查胎面磨损和裂纹。\n"
-                    + "定期检查车轮定位与动平衡，清洁胎纹中的杂物。\n避免碰撞路缘和不必要的急刹车。", 15, MUTED));
+                    + "定期检查车轮定位与动平衡，清洁胎纹中的杂物。\n避免碰撞路缘和不必要的急刹车。", 15, caption));
         } else {
             ImageView car = new ImageView(c);
             car.setImageResource(R.drawable.vehicle);
@@ -201,7 +202,7 @@ public final class VehicleActivity extends Activity {
             wheels.addView(car, size, size);
             if (row != null) wheels.addView(side(c, row, 1));
             body.addView(wheels, WRAP_CONTENT, WRAP_CONTENT);
-            if (row == null) body.addView(label(c, scanning ? "Loading..." : data.emptyMessage, 20, BLUE));
+            if (row == null) body.addView(label(c, scanning ? "Loading..." : data.emptyMessage, 20, accent));
             if (!scanning) body.addView(button(c, "查看保养建议  ›", v -> show(row, true)));
         }
     }
@@ -211,7 +212,7 @@ public final class VehicleActivity extends Activity {
     }
 
     private TextView side(Context c, JSONObject row, int i) {
-        return label(c, reading(row, i) + "\n\n" + reading(row, i + 2), 17, INK);
+        return label(c, reading(row, i) + "\n\n" + reading(row, i + 2), 17, ink);
     }
 
     private TextView label(Context c, String text, int size, int color) {
@@ -226,9 +227,8 @@ public final class VehicleActivity extends Activity {
     }
 
     private TextView button(Context c, String text, View.OnClickListener click) {
-        TextView view = label(c, text, 14, PAPER);
-        view.setBackgroundResource(R.drawable.card);
-        view.setBackgroundTintList(ColorStateList.valueOf(BLUE));
+        TextView view = label(c, text, 14, ink);
+        view.setBackgroundResource(R.drawable.cabin_control);
         view.setGravity(Gravity.CENTER);
         float density = c.getResources().getDisplayMetrics().density;
         view.setMinHeight(Math.round(44 * density));

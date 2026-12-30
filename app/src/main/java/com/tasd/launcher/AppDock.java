@@ -118,7 +118,7 @@ final class AppDock {
                 else launch(name, false);
             });
             if (info != null) item.setOnLongClickListener(v -> {
-                new AlertDialog.Builder(activity).setItems(new String[]{"替换其他App", "副屏启动"},
+                new AlertDialog.Builder(activity, R.style.LauncherDialog).setItems(new String[]{"替换其他App", "副屏启动"},
                         (dialog, position) -> {
                             if (position == 0) pickSlot(key);
                             else launch(name, true);
@@ -170,12 +170,15 @@ final class AppDock {
                 View row = convertView == null ? activity.getLayoutInflater()
                         .inflate(android.R.layout.activity_list_item, parent, false) : convertView;
                 ResolveInfo info = getItem(position);
-                ((TextView) row.findViewById(android.R.id.text1)).setText(info.loadLabel(pm));
+                row.setBackgroundResource(R.drawable.cabin_control);
+                TextView label = row.findViewById(android.R.id.text1);
+                label.setTextColor(activity.getColor(R.color.ink));
+                label.setText(info.loadLabel(pm));
                 ((ImageView) row.findViewById(android.R.id.icon)).setImageDrawable(info.loadIcon(pm));
                 return row;
             }
         };
-        new AlertDialog.Builder(activity).setTitle(title).setAdapter(adapter, (dialog, position) -> {
+        new AlertDialog.Builder(activity, R.style.LauncherDialog).setTitle(title).setAdapter(adapter, (dialog, position) -> {
             ResolveInfo info = adapter.getItem(position);
             listener.onPick(new ComponentName(info.activityInfo.packageName, info.activityInfo.name));
         }).setNegativeButton("取消", null).show();

@@ -53,7 +53,7 @@ final class Playback implements SeekBar.OnSeekBarChangeListener {
         Display target = display(owner);
         if (target != null) {
             try {
-                secondary = new Presentation(owner, target, android.R.style.Theme_Material_NoActionBar_Fullscreen);
+                secondary = new Presentation(owner, target, R.style.CabinTheme);
                 if (!(owner instanceof Activity)) {
                     secondary.getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
                 }
@@ -75,7 +75,7 @@ final class Playback implements SeekBar.OnSeekBarChangeListener {
         root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         ListView list = root.findViewById(R.id.playlist);
-        list.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_list_item_1, clips));
+        list.setAdapter(new ArrayAdapter<>(context, R.layout.playlist_item, clips));
         list.setOnItemClickListener((p, v, i, id) -> select(clips.get(i)));
         root.findViewById(R.id.others).setOnClickListener(v -> {
             handler.removeCallbacks(hide);

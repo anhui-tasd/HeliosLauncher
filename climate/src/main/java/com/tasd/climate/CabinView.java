@@ -31,7 +31,7 @@ public class CabinView extends ImageView {
             route.moveTo(0, 97);
             route.cubicTo(135, 220, 270, 220, 400, 97);
         }
-        paint.setColor(inside ? 0xFF64FFD7 : 0xFF79DBFF);
+        paint.setColor(inside ? getContext().getColor(R.color.accent) : getContext().getColor(R.color.symbol));
         setVisibility(VISIBLE);
         invalidate();
     }
@@ -44,9 +44,9 @@ public class CabinView extends ImageView {
         int color = paint.getColor();
         for (int x = 130; x <= 220; x += 90) {
             for (int y = 47; y <= 105; y += 58) {
-                paint.setColor(0xFF426580);
+                paint.setColor(0xFF16384B);
                 canvas.drawRoundRect(x, y, x + 46, y + 42, 10, 10, paint);
-                paint.setColor(0xFFA1BDCF);
+                paint.setColor(0xFF91B5CA);
                 canvas.drawRoundRect(x + 4, y + 6, x + 33, y + 36, 7, 7, paint);
                 canvas.drawRoundRect(x + 35, y + 2, x + 46, y + 40, 5, 5, paint);
                 paint.setColor(0xFFDEF2FF);

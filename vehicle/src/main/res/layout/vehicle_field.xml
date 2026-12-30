@@ -10,7 +10,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="4"
-        android:textColor="#476778"
+        android:textColor="@color/caption"
         android:textSize="13sp" />
 
     <TextView
@@ -19,6 +19,6 @@
         android:layout_height="wrap_content"
         android:layout_weight="6"
         android:gravity="end"
-        android:textColor="#143449"
+        android:textColor="@color/ink"
         android:textSize="14sp" />
 </LinearLayout>

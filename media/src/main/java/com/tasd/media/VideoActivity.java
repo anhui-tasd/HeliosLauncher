@@ -222,7 +222,10 @@ public class VideoActivity extends Activity {
         @Override public long getItemId(int i) { return i; }
 
         @Override public View getView(int i, View view, ViewGroup parent) {
-            if (view == null) view = getLayoutInflater().inflate(R.layout.video_card, parent, false);
+            if (view == null) {
+                view = getLayoutInflater().inflate(R.layout.video_card, parent, false);
+                view.setClipToOutline(true);
+            }
             Clip clip = getItem(i);
             ((TextView) view.findViewById(R.id.name)).setText(clip.name);
             int seconds = progress.getInt(clip.uri.toString(), 0) / 1000;

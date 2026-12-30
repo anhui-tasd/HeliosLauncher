@@ -1,16 +1,50 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="@drawable/cabin">
-    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-        <Button android:id="@+id/back" style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="‹  返回" />
-        <TextView android:id="@+id/title" android:layout_width="wrap_content" android:layout_height="48dp"
-            android:layout_gravity="center_horizontal" android:gravity="center" android:textSize="18sp" />
-        <TextView android:id="@+id/value" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_gravity="center" android:textColor="#FFFFFF" />
-        <com.tasd.climate.CabinView android:id="@+id/cabin" android:layout_width="match_parent"
-            android:layout_height="match_parent" android:layout_marginTop="48dp" android:layout_marginBottom="12dp"
-            android:src="@drawable/ic_aircon_bgnew" android:visibility="gone" />
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/launcher_bg"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <Button
+            android:id="@+id/back"
+            style="@style/CabinButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="‹  返回"
+            android:textColor="@color/accent" />
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_gravity="center_horizontal"
+            android:gravity="center"
+            android:textColor="@color/ink"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/value"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:textColor="@color/ink" />
+
+        <com.tasd.climate.CabinView
+            android:id="@+id/cabin"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginTop="48dp"
+            android:layout_marginBottom="12dp"
+            android:src="@drawable/ic_aircon_bgnew"
+            android:visibility="gone" />
     </FrameLayout>
-    <FrameLayout android:id="@+id/local" android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+    <FrameLayout
+        android:id="@+id/local"
+        android:layout_width="match_parent"
+        android:layout_height="94dp" />
 </LinearLayout>
